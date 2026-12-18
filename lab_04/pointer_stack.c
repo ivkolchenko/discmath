@@ -19,7 +19,7 @@ bool pstack_push(PointerStack *s, void *str) {
         if (s->size > SIZE_MAX / sizeof(s->arr[0]) - STACK_EXTEND_LEN)
             return false;
         size_t new_size = s->size + STACK_EXTEND_LEN;
-        void **new_arr = realloc(s->arr, new_size * sizeof(s->arr[0]));
+        void **new_arr = (void**)realloc(s->arr, new_size * sizeof(s->arr[0]));
         if (new_arr == NULL) return false;
         s->arr = new_arr;
         s->size = new_size;

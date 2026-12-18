@@ -87,7 +87,12 @@ PointerStack postfix_form_transformation(const char *expression) {
         //Обрабатываем буквы и цифры
         if (isalnum(token) || token == '_' || token == '.' ||
             (active_buffer && is_exponent_sign(&buffer, token, (unsigned char)expression[i + 1]))) {
-            if (!buffer_push(&buffer, (char)token)) goto invalid;
+            if (!buffer_push(&buffer, (char)token)) {
+                buffer_clear(&buffer);
+                pstack_clear(&operators_stack);
+                pstack_clear(&result);
+                return result;
+            }
             active_buffer = true;
         }
 
@@ -96,7 +101,12 @@ PointerStack postfix_form_transformation(const char *expression) {
             //Закидываем буфер в результат
             if (active_buffer) {
                 active_buffer = false;
-                if (!buffer_end(&operators_stack, &result, &buffer, &expect_operand)) goto invalid;
+                if (!buffer_end(&operators_stack, &result, &buffer, &expect_operand)) {
+                    buffer_clear(&buffer);
+                    pstack_clear(&operators_stack);
+                    pstack_clear(&result);
+                    return result;
+                }
             }
 
             if (isspace(token)) continue;
@@ -104,10 +114,20 @@ PointerStack postfix_form_transformation(const char *expression) {
             //Перемещаем все операторы до открывающей скобки в результат
             if (token == ')') {
                 while (!pstack_empty(&operators_stack) && strcmp(pstack_top(&operators_stack), "(") != 0) {
-                    if (!move_token(&operators_stack, &result)) goto invalid;
+                    if (!move_token(&operators_stack, &result)) {
+                        buffer_clear(&buffer);
+                        pstack_clear(&operators_stack);
+                        pstack_clear(&result);
+                        return result;
+                    }
                 }
 
-                if (pstack_empty(&operators_stack)) goto invalid;
+                if (pstack_empty(&operators_stack)) {
+                    buffer_clear(&buffer);
+                    pstack_clear(&operators_stack);
+                    pstack_clear(&result);
+                    return result;
+                }
                 free(pstack_pop(&operators_stack));
                 expect_operand = false;
             }
@@ -115,34 +135,58 @@ PointerStack postfix_form_transformation(const char *expression) {
             else {
                 if (token == '+' && expect_operand) continue;
                 char symbol[] = {token == '-' && expect_operand ? '~' : (char)token, '\0'};
-                if (token != '(' && check_string(symbol) == 0) goto invalid;
+                if (token != '(' && check_string(symbol) == 0) {
+                    buffer_clear(&buffer);
+                    pstack_clear(&operators_stack);
+                    pstack_clear(&result);
+                    return result;
+                }
                 char *operator = malloc(sizeof symbol);
-                if (operator == NULL) goto invalid;
+                if (operator == NULL) {
+                    buffer_clear(&buffer);
+                    pstack_clear(&operators_stack);
+                    pstack_clear(&result);
+                    return result;
+                }
                 memcpy(operator, symbol, sizeof symbol);
                 bool push_directly = token == '(' || (expect_operand && (symbol[0] == '~' || symbol[0] == '#'));
                 bool pushed = push_directly ? pstack_push(&operators_stack, operator)
                                             : operator_push(&operators_stack, &result, operator);
                 if (!pushed) {
                     free(operator);
-                    goto invalid;
+                    buffer_clear(&buffer);
+                    pstack_clear(&operators_stack);
+                    pstack_clear(&result);
+                    return result;
                 }
                 expect_operand = true;
             }
         }
     }
-    if (active_buffer && !buffer_end(&operators_stack, &result, &buffer, &expect_operand)) goto invalid;
+    if (active_buffer && !buffer_end(&operators_stack, &result, &buffer, &expect_operand)) {
+        buffer_clear(&buffer);
+        pstack_clear(&operators_stack);
+        pstack_clear(&result);
+        return result;
+    }
     //Закидываем все оставщиеся операторы в результат
     while (!pstack_empty(&operators_stack)) {
-        if (strcmp(pstack_top(&operators_stack), "(") == 0) goto invalid;
-        if (!move_token(&operators_stack, &result)) goto invalid;
+        if (strcmp(pstack_top(&operators_stack), "(") == 0) {
+            buffer_clear(&buffer);
+            pstack_clear(&operators_stack);
+            pstack_clear(&result);
+            return result;
+        }
+        if (!move_token(&operators_stack, &result)) {
+            buffer_clear(&buffer);
+            pstack_clear(&operators_stack);
+            pstack_clear(&result);
+            return result;
+        }
     }
 
     pstack_clear(&operators_stack);
     return result;
 
-invalid:
-    buffer_clear(&buffer);
-    pstack_clear(&operators_stack);
-    pstack_clear(&result);
-    return result;
+
 }
