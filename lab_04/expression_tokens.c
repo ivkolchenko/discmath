@@ -1,6 +1,6 @@
 #include "common.h"
 
-func_const check_string(char *s) {
+func_const check_string(const char *s) {
     static char* func_constants[] = {
         "c_e", "c_pi",
         "sin", "cos", "tg", "ctg",
@@ -62,6 +62,11 @@ node_type check_node_type(char *s) {
     else if (constant > 100) return UNARY_FUNC_NODE;
     else if (constant > 0) return NUM_NODE;
     else {
+        if (isdigit((unsigned char)s[0]) || s[0] == '.') {
+            char *end;
+            strtod(s, &end);
+            if (end != s && *end == '\0') return NUM_NODE;
+        }
         for (int i = 0; s[i] != 0; i++) {
             if (isalpha(s[i])) return VAR_NODE;
         }

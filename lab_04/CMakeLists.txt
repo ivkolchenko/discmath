@@ -4,12 +4,22 @@ project(lab_04 C)
 set(CMAKE_C_STANDARD 23)
 
 add_executable(lab_04 main.c
-        tree_creation.c
         common.h
-        str_stack.c
-        funcs.c
-        string_buffer.c
+        expression_tokens.c
+        postfix.c
+        tree_creation.c
+        tree_nodes.c
+        tree_print.c
+        tree_calculate.c
+        variable_trie.c
+        tree_differentiate.c
+        tree_collect.c
+        tree_compare.c
+        tree_combine.c
+        tree_reduce_chains.c
+        tree_reduce.c
         pointer_queue.c
-        tree_funcs.c
+        pointer_stack.c
+        string_buffer.c
 )
 target_link_libraries(lab_04 PRIVATE m)

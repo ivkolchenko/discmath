@@ -1,107 +1,5 @@
 #include "common.h"
 
-int operator_priory(char *operator) {
-    static char* operators[] = {
-        "sin", "cos", "tg", "ctg",
-        "ln", "log",
-        "^", "`",
-        "~", "#",
-        "*", "/",
-        "+", "-"
-    };
-    for (int i = 0; i < 14; i++)
-        if (strcmp(operator, operators[i]) == 0) {
-            if (i < 6) return 0;
-            if (i < 7) return 1;
-            if (i < 8) return 2;
-            if (i < 10) return 3;
-            if (i < 12) return 4;
-            if (i < 14) return 5;
-        }
-    return 6;
-}
-
-void operator_push(StrStack *operators_stack, StrStack *result, char *operator) {
-    //Перемещаем в результат все операторы с более высоким приоритетом
-    while (!strstack_empty(operators_stack) &&
-            operator_priory(operator) >= operator_priory(strstack_top(operators_stack)))
-        strstack_push(result, strstack_pop(operators_stack));
-
-    //Закидываем в стэк операторов токен
-    strstack_push(operators_stack, operator);
-}
-
-void buffer_end(StrStack *operators_stack, StrStack *result, StringBuffer *buffer) {
-    char *buffer_result = buffer_stop(buffer);
-    //Если > 100 - функция, если меньше - оператор
-    if (check_string(buffer_result) > 100)
-        operator_push(operators_stack, result, buffer_result);
-    else
-        strstack_push(result, buffer_result);
-}
-
-StrStack postfix_form_transformation(const char *expression) {
-    StrStack operators_stack;
-    strstack_init(&operators_stack);
-
-    StrStack result;
-    strstack_init(&result);
-
-    bool active_buffer = false;
-    StringBuffer buffer = {NULL, 0, 0};
-    for (int i = 0; expression[i] != '\0'; i++) {
-        char token = expression[i];
-
-        //Если символ является пробелом - пропускаем
-        if (isspace(token)) continue;
-
-        //Обрабатываем буквы и цифры
-        if (isalnum(token) || token == '_' || token == '.') {
-            if (!active_buffer) {
-                buffer_init(&buffer);
-                active_buffer = true;
-            }
-            buffer_push(&buffer, token);
-        }
-
-        //Обрабатываем опреаторы
-        else {
-            //Закидываем буфер в результат
-            if (active_buffer) {
-                active_buffer = false;
-                buffer_end(&operators_stack, &result, &buffer);
-            }
-
-            if (token == '(')
-                strstack_push(&operators_stack, "(");
-
-            //Перемещаем все операторы до открывающей скобки в результат
-            else if (token == ')') {
-                while (strcmp(strstack_top(&operators_stack), "(") != 0)
-                    strstack_push(&result, strstack_pop(&operators_stack));
-
-                strstack_pop(&operators_stack);
-            }
-
-            else {
-                char *operator = calloc(2, sizeof(char));
-                operator[0] = token;
-                operator_push(&operators_stack, &result, operator);
-            }
-        }
-    }
-    if (active_buffer) {
-        active_buffer = false;
-        buffer_end(&operators_stack, &result, &buffer);
-    }
-    //Закидываем все оставщиеся операторы в результат
-    while (!strstack_empty(&operators_stack))
-        strstack_push(&result, strstack_pop(&operators_stack));
-
-    strstack_clear(&operators_stack);
-    return result;
-}
-
 TreeNode *find_node(TreeNode *cur_node) {
     while (!(cur_node->type < 3 && cur_node->left == NULL ||
         cur_node->type == BINARY_FUNC_NODE && cur_node->right == NULL)) {
@@ -145,15 +43,47 @@ TreeNode *add_node(TreeNode *cur_node, char *cur_value) {
 }
 
 
-void create_tree(Tree *tree, char *expression) {
-    StrStack postfix_stack = postfix_form_transformation(expression);
-    TreeNode *main_node = malloc(sizeof(TreeNode));
-    TreeNode *cur_node = main_node;
-    tree->main_node = main_node;
-
-    while (!strstack_empty(&postfix_stack)) {
-        char *cur_value = strstack_pop(&postfix_stack);
-        cur_node = add_node(cur_node, cur_value);
+static bool valid_postfix(const PointerStack *postfix) {
+    size_t operands = 0;
+    for (size_t i = 0; i < postfix->len; i++) {
+        node_type type = check_node_type(postfix->arr[i]);
+        if (type == BINARY_FUNC_NODE) {
+            if (operands < 2) return false;
+            operands--;
+        }
+        else if (type == UNARY_FUNC_NODE) {
+            if (operands == 0) return false;
+        }
+        else
+            operands++;
     }
-    strstack_clear(&postfix_stack);
+    return operands == 1;
+}
+
+void create_tree(Tree *tree, char *expression) {
+    PointerStack postfix_stack = postfix_form_transformation(expression);
+    tree->main_node = NULL;
+    if (!valid_postfix(&postfix_stack)) {
+        pstack_clear(&postfix_stack);
+        return;
+    }
+    TreeNode *main_node = calloc(1, sizeof(TreeNode));
+    tree->main_node = main_node;
+    if (main_node == NULL) {
+        pstack_clear(&postfix_stack);
+        return;
+    }
+    main_node->type = MAIN_NODE;
+    TreeNode *cur_node = main_node;
+
+    while (!pstack_empty(&postfix_stack)) {
+        char *cur_value = pstack_pop(&postfix_stack);
+        cur_node = add_node(cur_node, cur_value);
+        if (cur_node == NULL) {
+            free(cur_value);
+            free_tree(tree);
+            break;
+        }
+    }
+    pstack_clear(&postfix_stack);
 }
