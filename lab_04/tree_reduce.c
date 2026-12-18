@@ -1,7 +1,7 @@
 #include "common.h"
 
 static bool node_reduce(TreeNode *node) {
-    if (is_negation(node) && node->left != NULL && is_negation(node->left) &&
+    if (is_add_inverse(node) && node->left != NULL && is_add_inverse(node->left) &&
         node->left->left != NULL) {
         up_node(node->left, node->left->left);
         up_node(node, node->left);
@@ -10,7 +10,6 @@ static bool node_reduce(TreeNode *node) {
     if (node->type != BINARY_FUNC_NODE || node->left == NULL || node->right == NULL)
         return false;
 
-    // Из ОПЗ операнды добавляются в дерево в обратном порядке.
     TreeNode *first = node->right;
     TreeNode *second = node->left;
     switch (node->func) {
@@ -51,7 +50,7 @@ static bool node_reduce(TreeNode *node) {
                 }
                 return true;
             }
-            if (is_negation(second) && second->left != NULL) {
+            if (is_add_inverse(second) && second->left != NULL) {
                 node->func = node->func == ADD ? SUB : ADD;
                 up_node(second, second->left);
                 return true;

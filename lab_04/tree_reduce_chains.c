@@ -7,13 +7,13 @@ static double find_mult(TreeNode *node, size_t *count) {
         else node->value = 1.0;
         return value;
     }
-    if (is_product(node)) {
+    if (is_mult(node)) {
         double first = find_mult(node->right, count);
         double second = find_mult(node->left, count);
         if (count == NULL) simplify_node(parent_link(node));
         return first * second;
     }
-    if (is_negation(node)) {
+    if (is_add_inverse(node)) {
         double factor = find_mult(node->left, count);
         if (count != NULL) ++*count;
         else up_node(node, node->left);
@@ -36,7 +36,7 @@ static double find_addict_sum(TreeNode *node, size_t *count) {
         if (count == NULL) simplify_node(parent_link(node));
         return subtract ? first - second : first + second;
     }
-    if (is_negation(node)) {
+    if (is_add_inverse(node)) {
         double sum = find_addict_sum(node->left, count);
         if (count == NULL) simplify_node(parent_link(node));
         return -sum;
@@ -46,7 +46,6 @@ static double find_addict_sum(TreeNode *node, size_t *count) {
 
 static bool reduce_constants(TreeNode *node, func_const func, double identity,
                              double (*find_value)(TreeNode *, size_t *)) {
-    // Сначала проверяем результат и выделяем узлы, затем извлекаем константы.
     size_t count = 0;
     double value = find_value(node, &count);
     if (count == 0 || !isfinite(value)) return false;
@@ -75,7 +74,7 @@ bool reduce_sum(TreeNode *node) {
 }
 
 bool reduce_mult(TreeNode *node) {
-    if (!is_product(node) || node->parent == NULL || is_product(node->parent)) return false;
+    if (!is_mult(node) || node->parent == NULL || is_mult(node->parent)) return false;
     bool merged = merge_chain(node, true);
     return reduce_constants(node, MULT, 1.0, find_mult) || merged;
 }

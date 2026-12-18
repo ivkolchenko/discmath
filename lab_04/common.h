@@ -167,19 +167,19 @@ void set_node_number(TreeNode *node, double value);
 TreeNode *create_number_operation(func_const func, double value);
 void attach_number_operation(TreeNode **branch, TreeNode *operation);
 
-static inline bool is_number(const TreeNode *node, double value) {
+static bool is_number(const TreeNode *node, double value) {
     return node->type == NUM_NODE && node->value == value;
 }
 
-static inline bool is_sum(const TreeNode *node) {
+static bool is_sum(const TreeNode *node) {
     return node->type == BINARY_FUNC_NODE && (node->func == ADD || node->func == SUB);
 }
 
-static inline bool is_product(const TreeNode *node) {
+static bool is_mult(const TreeNode *node) {
     return node->type == BINARY_FUNC_NODE && node->func == MULT;
 }
 
-static inline bool is_negation(const TreeNode *node) {
+static bool is_add_inverse(const TreeNode *node) {
     return node->type == UNARY_FUNC_NODE && node->func == ADD_INVERSE;
 }
 

@@ -160,12 +160,11 @@ static TreeNode *differentiate_binary(const TreeNode *node, const char *variable
 
 TreeNode *differentiate_branch(const TreeNode *node, const char *variable) {
     if (node == NULL) return NULL;
-    if (node->type == NUM_NODE) return isfinite(node->value) ? number(0.0) : NULL;
+    if (node->type == NUM_NODE) return number(0.0);
     if (node->type == VAR_NODE) return number(strcmp(node->var, variable) == 0 ? 1.0 : 0.0);
     if (node->left == NULL || (node->type == BINARY_FUNC_NODE && node->right == NULL))
         return NULL;
 
-    // Проверяем числовую операцию, прежде чем считать её константой.
     if (node->left->type == NUM_NODE &&
         (node->type == UNARY_FUNC_NODE || (node->type == BINARY_FUNC_NODE && node->right->type == NUM_NODE))) {
         TreeNode *constant = branch_copy(node);

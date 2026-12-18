@@ -27,7 +27,7 @@ static TreeNode *get_variable_power(TreeNode *node, double *exponent) {
 }
 
 static bool is_monomial(TreeNode *node) {
-    if (is_product(node))
+    if (is_mult(node))
         return is_monomial(node->right) && is_monomial(node->left);
     double exponent;
     return get_variable_power(node, &exponent) != NULL;
@@ -35,7 +35,7 @@ static bool is_monomial(TreeNode *node) {
 
 static TreeNode *get_monomial(TreeNode *node, double *coefficient) {
     *coefficient = 1.0;
-    if (is_product(node)) {
+    if (is_mult(node)) {
         if (node->left->type == NUM_NODE) {
             *coefficient = node->left->value;
             node = node->right;

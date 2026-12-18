@@ -45,7 +45,7 @@ bool branch_addict_compare(TreeNode *first_node, TreeNode *second_node) {
 }
 
 bool branch_mult_compare(TreeNode *first_node, TreeNode *second_node) {
-    if (!is_product(first_node) || !is_product(second_node)) return false;
+    if (!is_mult(first_node) || !is_mult(second_node)) return false;
 
     double mult1 = 1.0;
     double mult2 = 1.0;
@@ -71,7 +71,7 @@ bool branch_compare(TreeNode *first_node, TreeNode *second_node) {
         return strcmp(first_node->var, second_node->var) == 0;
     if (is_sum(first_node) && is_sum(second_node))
         return branch_addict_compare(first_node, second_node);
-    if (is_product(first_node) && is_product(second_node))
+    if (is_mult(first_node) && is_mult(second_node))
         return branch_mult_compare(first_node, second_node);
     if (first_node->type != MAIN_NODE && first_node->func != second_node->func)
         return false;
